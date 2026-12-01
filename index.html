@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f4c5c">
+<title>Chaleco de postura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef3f4,#0e1a1d);--card:light-dark(#ffffff,#15262a);--ink:light-dark(#10292e,#e6f0f1);
+  --mut:light-dark(#5b7277,#8fa7ab);--line:light-dark(#d6e2e4,#24393e);
+  --ok:#1f9e89;--warn:#e9a23b;--bad:#e2513a;--sev:#a3243a;--pri:light-dark(#0f4c5c,#5fc2cf)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+h1{font-size:clamp(24px,5vw,34px)}h2{font-size:19px;margin-bottom:10px}
+header{padding:18px max(4vw,14px) 8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.est{font-size:14px;color:var(--mut)}
+main{padding:8px max(4vw,14px) 40px;max-width:1100px;margin:0 auto;display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.full{grid-column:1/-1}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--pri);color:light-dark(#fff,#062126);border-color:transparent}
+button.grande{width:100%;min-height:60px;font-size:18px}
+button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.lectura{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.big{font:700 clamp(52px,12vw,84px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.estado{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:600;font-size:14px;color:#fff;background:var(--ok)}
+.sub{color:var(--mut);font-size:14px}
+.fig{position:relative;height:240px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font:700 26px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mut)}
+.fila{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center;margin:7px 0;font-size:14px}
+.barra{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.barra i{display:block;height:100%;border-radius:7px;transition:width .4s}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nota{font-size:13px;color:var(--mut);margin-top:8px}
+.opc{display:flex;gap:10px;align-items:center;font-size:15px;margin-top:10px;min-height:44px}
+.opc input{width:22px;height:22px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.num,th.num{text-align:right}
+ul.salud{margin:6px 0 0;padding-left:18px;font-size:15px}ul.salud li{margin:5px 0}
+.capa{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#fff}
+.capa.on{display:flex}
+#alerta{background:var(--bad)}
+#alerta.pulso{animation:pulso 1s ease-in-out infinite}
+@keyframes pulso{50%{background:var(--sev)}}
+.capa h3{font:700 clamp(34px,9vw,60px)/1.05 "Inter Tight",sans-serif;margin:0}
+.capa p{font-size:19px;margin:0;max-width:30ch}
+.capa button{background:#fff;color:#7a1626;border:0;min-height:56px;font-size:18px;padding:0 28px}
+#calib{background:light-dark(#0f4c5c,#0a3640)}
+#calibNum{font:700 120px/1 "Inter Tight",sans-serif}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="capa" id="alerta" role="alertdialog" aria-labelledby="alertaTit">
+  <h3 id="alertaTit">Corrige tu postura</h3>
+  <p id="alertaTxt">Llevas 10 s encorvado. Endereza la espalda y sube la mirada.</p>
+  <button id="btnEntendido">Ya me enderecé</button>
+</div>
+<div class="capa" id="calib" role="dialog" aria-labelledby="calibTit">
+  <h3 id="calibTit">Siéntate derecho</h3>
+  <div id="calibNum">3</div>
+  <p id="calibTxt">Espalda recta, hombros atrás y mirada al frente.</p>
+</div>
+
+<header>
+  <div><h1>Chaleco de postura</h1><div class="est" id="conexion">Sin conectar</div></div>
+  <div class="btns">
+    <button class="pri" id="btnConectar">Conectar chaleco</button>
+    <button id="btnDemo">Modo demo</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Iniciar</h2>
+    <button class="pri grande" id="btnInicio" disabled>Establecer postura inicial</button>
+    <p class="sub" id="inicioTxt" style="margin:10px 0 0">Conecta el chaleco, siéntate derecho y toca el botón. Esa será tu postura de referencia (0°).</p>
+    <label class="opc"><input type="checkbox" id="chkPantalla" checked> Mantener pantalla encendida (recomendado)</label>
+    <div class="sub" id="notifEstado"></div>
+  </section>
+
+  <section class="card">
+    <h2>Ahora</h2>
+    <div class="lectura">
+      <div class="big" id="ang">--°</div>
+      <div>
+        <span class="estado" id="estado">Esperando datos</span>
+        <div class="sub" id="detalle" style="margin-top:6px">Dorsal -- · Lumbar --</div>
+        <div class="sub" id="cuenta"></div>
+      </div>
+    </div>
+    <p class="nota">Mala postura: 5° o más respecto a tu postura inicial. Aviso a los 10 s.</p>
+  </section>
+
+  <section class="card full">
+    <h2>Hoy</h2>
+    <div class="stats">
+      <div class="stat"><b id="hEnc">0</b><span>Veces que te encorvaste</span></div>
+      <div class="stat"><b id="hPct">--%</b><span>Tiempo en buena postura</span></div>
+      <div class="stat"><b id="hMala">0:00</b><span>Tiempo encorvado</span></div>
+      <div class="stat"><b id="hLarga">0 s</b><span>Encorvada más larga</span></div>
+      <div class="stat"><b id="hComp">--</b><span>Comparado con ayer</span></div>
+    </div>
+  </section>
+
+  <section class="card full">
+    <h2>Ángulo en tiempo real (últimos 2 min)</h2>
+    <div class="fig"><canvas id="cVivo"></canvas></div>
+  </section>
+
+  <section class="card full">
+    <h2>Tu progreso: últimos 14 días</h2>
+    <div class="fig" style="height:260px"><canvas id="cProg"></canvas></div>
+    <p class="nota">Barras: veces que te encorvaste cada día. Línea: % del tiempo en buena postura. Si las barras bajan y la línea sube, vas mejorando.</p>
+  </section>
+
+  <section class="card">
+    <h2>Encorvadas por hora (hoy)</h2>
+    <div class="fig" style="height:220px"><canvas id="cHoras"></canvas></div>
+    <p class="nota">Te ayuda a ver en qué momentos del día te encorvas más.</p>
+  </section>
+
+  <section class="card">
+    <h2>Últimas encorvadas</h2>
+    <table><thead><tr><th>Cuándo</th><th class="num">Duración</th><th class="num">Máx.</th></tr></thead><tbody id="tEpi"></tbody></table>
+    <p class="nota" id="epiNota">Solo cuentan las que duraron 10 s o más (las que generaron aviso).</p>
+  </section>
+
+  <section class="card">
+    <h2>Tiempo por nivel de inclinación (hoy)</h2>
+    <div id="zonas"></div>
+  </section>
+
+  <section class="card">
+    <h2>Cómo afecta a tu salud</h2>
+    <div id="saludTxt"></div>
+  </section>
+
+  <section class="card full">
+    <h2>Datos</h2>
+    <div class="btns"><button id="btnCsv">Descargar historial (CSV)</button><button id="btnBorrar">Borrar historial</button></div>
+    <p class="nota" id="datosNota">El historial se guarda en este celular, en este navegador.</p>
+  </section>
+</main>
+
+<script>
+{
+const SERVICIO = '6e7a1c20-4b3d-4f2a-9c1e-5a8b7d3f0a01';
+const C_DATOS  = '6e7a1c21-4b3d-4f2a-9c1e-5a8b7d3f0a01';
+const C_AVISO  = '6e7a1c22-4b3d-4f2a-9c1e-5a8b7d3f0a01';
+const C_CTRL   = '6e7a1c23-4b3d-4f2a-9c1e-5a8b7d3f0a01';
+const UMBRAL = 5, AVISO_S = 10, VENTANA_S = 120;
+const ZONAS = [
+  {n:'Neutral',  min:0,  max:3,   c:'--ok'},
+  {n:'Leve',     min:3,  max:5,   c:'--warn'},
+  {n:'Moderada', min:5,  max:10,  c:'--bad'},
+  {n:'Severa',   min:10, max:999, c:'--sev'}];
+
+const $ = id => document.getElementById(id);
+const sonda = document.createElement('span'); sonda.style.display = 'none'; document.body.appendChild(sonda);
+const col = v => { sonda.style.color = 'var(' + v + ')'; return getComputedStyle(sonda).color; };
+const fmt = s => { s = Math.round(s); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+const hhmm = t => new Date(t).toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'});
+
+let dispositivo = null, chCtrl = null, demoTimer = null, swReg = null, wakeLock = null, audioCtx = null;
+let muestras = [], ultimoT = null, epi = null, esperaCalib = null;
+
+// ---------- Historial persistente ----------
+function cargar(){ try { return JSON.parse(localStorage.getItem('posturaDatos2')) || {dias:{}, episodios:[]}; } catch(e){ return {dias:{}, episodios:[]}; } }
+let datos = cargar();
+let tGuardar = null;
+function guardar(){ if(demoTimer) return; clearTimeout(tGuardar); tGuardar = setTimeout(() => { try { localStorage.setItem('posturaDatos2', JSON.stringify(datos)); } catch(e){} }, 3000); }
+const claveDia = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+function dia(t){ const k = claveDia(t); return datos.dias[k] || (datos.dias[k] = {buena:0, mala:0, encorvadas:0, avisos:0, horas:Array(24).fill(0), zonas:[0,0,0,0], larga:0}); }
+function diaSiExiste(t){ return datos.dias[claveDia(t)] || null; }
+
+// ---------- Datos que llegan del chaleco ----------
+function procesarPaquete(dv){
+  agregarMuestra({t: Date.now(), a1: dv.getInt16(0,true)/10, a2: dv.getInt16(2,true)/10, d: dv.getInt16(4,true)/10,
+    mala: !!(dv.getUint8(6)&1), s2: !!(dv.getUint8(6)&2), cont: dv.getUint8(7), seg: dv.getUint16(8,true)});
+}
+function agregarMuestra(m){
+  const dt = ultimoT ? Math.min((m.t - ultimoT)/1000, 2) : 0;
+  ultimoT = m.t;
+  const d = dia(m.t), mag = Math.abs(m.d);
+  if(esperaCalib) { muestras.push(m); pintarActual(m); dibujarVivo(); return; }
+  if(m.mala) d.mala += dt; else d.buena += dt;
+  d.zonas[ZONAS.findIndex(z => mag >= z.min && mag < z.max)] += dt;
+
+  if(m.mala && !epi) epi = {inicio: m.t, max: mag, avisado: false};
+  if(epi){
+    epi.max = Math.max(epi.max, mag);
+    if(m.cont >= 1 && !epi.avisado){ epi.avisado = true; d.encorvadas++; d.horas[new Date(m.t).getHours()]++; }
+    if(!m.mala){
+      if(epi.avisado){
+        const dur = Math.round((m.t - epi.inicio)/1000);
+        d.larga = Math.max(d.larga, dur);
+        datos.episodios.push({t: epi.inicio, dur, max: Math.round(epi.max)});
+        datos.episodios = datos.episodios.slice(-1000);
+      }
+      epi = null; cerrarAlerta();
+    }
+  }
+  muestras.push(m); if(muestras.length > 3000) muestras.shift();
+  guardar();
+  pintarActual(m); pintarHoy(); dibujarVivo();
+  if(!agregarMuestra.cada || m.t - agregarMuestra.cada > 5000){ agregarMuestra.cada = m.t; dibujarProgreso(); dibujarHoras(); pintarEpisodios(); }
+}
+function recibirAviso(txt){
+  if(txt.startsWith('Calibrando')){ $('calibNum').textContent = ''; $('calibTit').textContent = 'No te muevas'; $('calibTxt').textContent = 'Guardando tu postura...'; return; }
+  if(txt.startsWith('Calibracion lista')){ terminarCalibracion(true); return; }
+  if(txt.startsWith('Aviso')){
+    dia(Date.now()).avisos++; guardar();
+    const n = parseInt(txt.replace(/\D+/g,'')) || 1;
+    alertar(n);
+  }
+}
+
+// ---------- Notificación visible ----------
+function alertar(n){
+  const seg = n * AVISO_S;
+  const cuerpo = 'Llevas ' + seg + ' s encorvado. Endereza la espalda y sube la mirada.';
+  $('alertaTxt').textContent = cuerpo;
+  $('alerta').classList.add('on', 'pulso');
+  try { navigator.vibrate && navigator.vibrate([400,150,400,150,600]); } catch(e){}
+  try {
+    if(audioCtx){
+      [0, .45].forEach(dl => { const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 880; g.gain.value = .2; o.connect(g).connect(audioCtx.destination);
+        o.start(audioCtx.currentTime + dl); o.stop(audioCtx.currentTime + dl + .3); });
+    }
+  } catch(e){}
+  try {
+    if('Notification' in window && Notification.permission === 'granted'){
+      const opc = {body: cuerpo, tag: 'postura', renotify: true, requireInteraction: true, vibrate: [400,150,400,150,600]};
+      if(swReg) swReg.showNotification('⚠ Corrige tu postura', opc);
+      else new Notification('⚠ Corrige tu postura', opc);
+    }
+  } catch(e){}
+}
+function cerrarAlerta(){
+  $('alerta').classList.remove('on', 'pulso');
+  if(swReg) swReg.getNotifications({tag:'postura'}).then(l => l.forEach(n => n.close())).catch(() => {});
+}
+async function prepararAvisos(){
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch(e){}
+  try { if('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch(e){}
+  pintarEstadoNotif();
+  pedirPantalla();
+}
+function pintarEstadoNotif(){
+  let t;
+  if(!('Notification' in window)) t = 'Este navegador no muestra notificaciones; verás el aviso en pantalla completa.';
+  else if(Notification.permission === 'granted') t = swReg ? 'Notificaciones activadas.' : 'Notificaciones activadas (si no te llegan, abre la app desde su dirección https).';
+  else if(Notification.permission === 'denied') t = 'Notificaciones bloqueadas: actívalas en los ajustes del sitio en Chrome.';
+  else t = 'Al iniciar te pediremos permiso para mandarte notificaciones.';
+  $('notifEstado').textContent = t;
+}
+async function pedirPantalla(){
+  if(!$('chkPantalla').checked || !('wakeLock' in navigator)) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
+}
+
+// ---------- Bluetooth ----------
+async function conectar(){
+  prepararAvisos();
+  if(!navigator.bluetooth){
+    $('conexion').textContent = 'Este navegador no tiene Bluetooth web. Usa Chrome en Android (en iPhone, la app Bluefy).';
+    return;
+  }
+  try{
+    detenerDemo();
+    $('conexion').textContent = 'Buscando chaleco...';
+    dispositivo = await navigator.bluetooth.requestDevice({filters:[{services:[SERVICIO]}, {name:'ESP32_BLE_Aviso'}], optionalServices:[SERVICIO]});
+    dispositivo.addEventListener('gattserverdisconnected', () => {
+      $('conexion').textContent = 'Desconectado. Vuelve a conectar el chaleco.'; $('btnInicio').disabled = true;
+    });
+    const srv = await (await dispositivo.gatt.connect()).getPrimaryService(SERVICIO);
+    const chDatos = await srv.getCharacteristic(C_DATOS);
+    const chAviso = await srv.getCharacteristic(C_AVISO);
+    chCtrl = await srv.getCharacteristic(C_CTRL);
+    chDatos.addEventListener('characteristicvaluechanged', e => procesarPaquete(e.target.value));
+    chAviso.addEventListener('characteristicvaluechanged', e => recibirAviso(new TextDecoder().decode(e.target.value)));
+    await chDatos.startNotifications();
+    await chAviso.startNotifications();
+    $('conexion').textContent = 'Conectado a ' + (dispositivo.name || 'chaleco');
+    $('btnInicio').disabled = false;
+  }catch(err){ $('conexion').textContent = 'No se pudo conectar: ' + err.message; }
+}
+
+// ---------- Establecer postura inicial ----------
+async function iniciarCalibracion(){
+  await prepararAvisos();
+  cerrarAlerta();
+  const c = $('calib');
+  $('calibTit').textContent = 'Siéntate derecho';
+  $('calibTxt').textContent = 'Espalda recta, hombros atrás y mirada al frente.';
+  c.classList.add('on');
+  for(let i = 3; i >= 1; i--){ $('calibNum').textContent = i; await new Promise(r => setTimeout(r, 1000)); }
+  $('calibNum').textContent = ''; $('calibTit').textContent = 'No te muevas'; $('calibTxt').textContent = 'Guardando tu postura...';
+  esperaCalib = setTimeout(() => terminarCalibracion(false), 7000);
+  if(demoTimer){ setTimeout(() => { demo.base = 0; terminarCalibracion(true); }, 2000); return; }
+  try { await chCtrl.writeValue(new TextEncoder().encode('C')); }
+  catch(e){ terminarCalibracion(false, e.message); }
+}
+function terminarCalibracion(ok, msg){
+  if(!esperaCalib) return;
+  clearTimeout(esperaCalib); esperaCalib = null; epi = null;
+  $('calibTit').textContent = ok ? 'Postura guardada' : 'No se pudo guardar';
+  $('calibTxt').textContent = ok ? 'Monitoreo activo. Te avisaremos si te encorvas.' : ('Revisa la conexión e inténtalo de nuevo. ' + (msg || ''));
+  $('calibNum').textContent = '';
+  if(ok) $('inicioTxt').textContent = 'Postura inicial guardada (' + hhmm(Date.now()) + '). Puedes repetirla cuando cambies de silla o de actividad.';
+  setTimeout(() => $('calib').classList.remove('on'), ok ? 1600 : 3500);
+}
+
+// ---------- Modo demo ----------
+const demo = {t:0, base:0, inicioMala:0, cont:0, mala:false};
+function iniciarDemo(){
+  prepararAvisos();
+  if(dispositivo && dispositivo.gatt.connected) dispositivo.gatt.disconnect();
+  Object.assign(demo, {t:0, base:0, cont:0, mala:false});
+  datos = {dias:{}, episodios:[]}; epi = null;
+  $('conexion').textContent = 'Modo demo: datos simulados (no se guardan en tu historial)';
+  $('btnInicio').disabled = false;
+  clearInterval(demoTimer);
+  demoTimer = setInterval(() => {
+    demo.t += .5;
+    const objetivo = (demo.t % 60) < 32 ? 1 : 8;
+    demo.base += (objetivo - demo.base) * .08;
+    const a2 = 1 + Math.sin(demo.t/5)*.6 + Math.random()*.4;
+    const d = demo.base + (Math.random()-.5)*1.2;
+    const mag = Math.abs(d);
+    if(!demo.mala && mag >= UMBRAL){ demo.mala = true; demo.inicioMala = demo.t; demo.cont = 0; }
+    else if(demo.mala && mag < UMBRAL - 2){ demo.mala = false; demo.cont = 0; }
+    const seg = demo.mala ? Math.floor(demo.t - demo.inicioMala) : 0;
+    if(demo.mala && seg > 0 && seg % AVISO_S === 0 && Math.floor(demo.t - demo.inicioMala - .5) % AVISO_S !== 0){
+      demo.cont++; recibirAviso('Aviso #' + demo.cont + ' (mala postura)');
+    }
+    agregarMuestra({t: Date.now(), a1: a2 + d, a2, d, mala: demo.mala, s2: true, cont: demo.cont, seg});
+  }, 500);
+}
+function detenerDemo(){ if(demoTimer){ clearInterval(demoTimer); demoTimer = null; datos = cargar(); epi = null; muestras = []; pintarHoy(); redibujar(); } }
+
+// ---------- Texto ----------
+const zonaDe = mag => ZONAS.find(z => mag >= z.min && mag < z.max);
+function pintarActual(m){
+  const mag = Math.abs(m.d), z = zonaDe(mag);
+  $('ang').textContent = mag.toFixed(0) + '°';
+  $('ang').style.color = col(z.c);
+  $('estado').textContent = m.mala ? 'Mala postura' : (mag >= 3 ? 'Atención' : 'Buena postura');
+  $('estado').style.background = col(z.c);
+  $('detalle').textContent = 'Dorsal ' + m.a1.toFixed(1) + '° · Lumbar ' + (m.s2 ? m.a2.toFixed(1) + '°' : 'sin sensor');
+  $('cuenta').textContent = m.mala ? ('Encorvado ' + m.seg + ' s · aviso en ' + (AVISO_S - m.seg % AVISO_S) + ' s') : '';
+}
+function pintarHoy(){
+  const hoy = dia(Date.now()), ayer = diaSiExiste(Date.now() - 864e5), tot = hoy.buena + hoy.mala;
+  $('hEnc').textContent = hoy.encorvadas;
+  $('hPct').textContent = tot > 5 ? Math.round(100*hoy.buena/tot) + '%' : '--%';
+  $('hMala').textContent = fmt(hoy.mala);
+  $('hLarga').textContent = hoy.larga + ' s';
+  if(ayer && ayer.buena + ayer.mala > 60 && tot > 60){
+    const pH = 100*hoy.buena/tot, pA = 100*ayer.buena/(ayer.buena+ayer.mala), dif = Math.round(pH - pA);
+    $('hComp').textContent = (dif >= 0 ? '+' : '') + dif + ' pts';
+    $('hComp').style.color = col(dif >= 0 ? '--ok' : '--bad');
+  } else { $('hComp').textContent = '--'; $('hComp').style.color = ''; }
+  $('zonas').innerHTML = ZONAS.map((z,i) => {
+    const p = tot ? 100*hoy.zonas[i]/tot : 0, rango = z.max > 900 ? '>' + z.min + '°' : z.min + '–' + z.max + '°';
+    return `<div class="fila"><span>${z.n} <span class="sub">${rango}</span></span><div class="barra"><i style="width:${p.toFixed(1)}%;background:var(${z.c})"></i></div><span class="num">${p.toFixed(0)}%</span></div>`;
+  }).join('');
+  pintarSalud(tot, hoy);
+}
+function pintarEpisodios(){
+  const ult = datos.episodios.slice(-8).reverse();
+  $('tEpi').innerHTML = ult.length ? ult.map(e => {
+    const f = new Date(e.t), hoyK = claveDia(Date.now()) === claveDia(e.t);
+    const cuando = (hoyK ? 'Hoy ' : f.toLocaleDateString('es-MX', {day:'numeric', month:'short'}) + ' ') + hhmm(e.t);
+    return `<tr><td>${cuando}</td><td class="num">${e.dur} s</td><td class="num">${e.max}°</td></tr>`;
+  }).join('') : '<tr><td colspan="3" class="sub">Aún no hay encorvadas registradas.</td></tr>';
+}
+function pintarSalud(tot, hoy){
+  const p = tot ? hoy.mala/tot : 0;
+  let nivel, txt;
+  if(tot < 60){ nivel = 'Aún sin datos suficientes'; txt = 'Usa el chaleco unos minutos para ver tu resumen.'; }
+  else if(p < .1){ nivel = 'Bien'; txt = 'Pasas casi todo el tiempo en postura neutra. Sigue con pausas activas cada 30–60 min.'; }
+  else if(p < .3){ nivel = 'Regular'; txt = 'Una parte importante del tiempo estás encorvado. Revisa la altura de tu pantalla y tu silla.'; }
+  else { nivel = 'Alto riesgo de molestias'; txt = 'Pasas mucho tiempo encorvado. Mantener esta postura por horas se asocia con dolor de espalda y cuello.'; }
+  $('saludTxt').innerHTML = `<p style="margin:0"><b>${nivel}.</b> ${txt}</p>
+  <ul class="salud">
+    <li><b>Músculos:</b> al encorvarte, la espalda alta y el cuello trabajan más para sostener el tronco y la cabeza; aparecen tensión y fatiga.</li>
+    <li><b>Columna:</b> la flexión sostenida aumenta la presión en los discos y estira los ligamentos posteriores.</li>
+    <li><b>Cuello:</b> la cabeza adelantada multiplica la carga: a 15° de inclinación pesa unos 12 kg para el cuello y a 30° unos 18 kg (Hansraj, 2014).</li>
+    <li><b>Respiración:</b> encorvado, el tórax se expande menos.</li>
+  </ul><p class="nota">Información educativa general; para dolor persistente consulta a un médico o fisioterapeuta.</p>`;
+}
+
+// ---------- Gráficas ----------
+function lienzo(c){
+  const r = c.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+  c.width = r.width*k; c.height = r.height*k;
+  const x = c.getContext('2d'); x.setTransform(k,0,0,k,0,0); x.font = '12px Inter, sans-serif';
+  return {x, W:r.width, H:r.height};
+}
+function vacio(x, W, H, t){ x.fillStyle = col('--mut'); x.textAlign = 'center'; x.fillText(t, W/2, H/2); x.textAlign = 'start'; }
+function dibujarVivo(){
+  const {x, W, H} = lienzo($('cVivo'));
+  const L = 34, R = 8, T = 10, B = 22, ahora = Date.now();
+  const vis = muestras.filter(m => ahora - m.t <= VENTANA_S*1000);
+  const ymax = Math.max(15, ...vis.map(m => Math.abs(m.d) + 3));
+  const px = t => L + (W-L-R) * (1 - (ahora - t)/(VENTANA_S*1000));
+  const py = v => T + (H-T-B) * (1 - v/ymax);
+  ZONAS.forEach(z => { x.fillStyle = col(z.c); x.globalAlpha = .08; const top = py(Math.min(z.max, ymax)); x.fillRect(L, top, W-L-R, py(z.min) - top); });
+  x.globalAlpha = 1; x.strokeStyle = col('--line'); x.fillStyle = col('--mut'); x.lineWidth = 1;
+  const paso = ymax > 30 ? 10 : 5;
+  for(let v = 0; v <= ymax; v += paso){ x.beginPath(); x.moveTo(L, py(v)); x.lineTo(W-R, py(v)); x.stroke(); x.fillText(v + '°', 2, py(v) + 4); }
+  if(W > 420) [120,90,60,30,0].forEach(s => x.fillText(s ? '-' + s + ' s' : 'ahora', px(ahora - s*1000) - (s ? 14 : 30), H-5));
+  x.setLineDash([6,4]); x.strokeStyle = col('--bad'); x.beginPath(); x.moveTo(L, py(UMBRAL)); x.lineTo(W-R, py(UMBRAL)); x.stroke(); x.setLineDash([]);
+  x.fillStyle = col('--bad'); x.fillText('límite ' + UMBRAL + '°', L + 6, py(UMBRAL) - 5);
+  x.lineWidth = 2.5; x.lineJoin = 'round';
+  for(let i = 1; i < vis.length; i++){
+    const a = vis[i-1], b = vis[i];
+    x.strokeStyle = col(b.mala ? '--bad' : '--ok');
+    x.beginPath(); x.moveTo(px(a.t), py(Math.abs(a.d))); x.lineTo(px(b.t), py(Math.abs(b.d))); x.stroke();
+  }
+  if(!vis.length) vacio(x, W, H, 'Conecta el chaleco o activa el modo demo');
+}
+function dibujarProgreso(){
+  const {x, W, H} = lienzo($('cProg'));
+  const dias = [];
+  for(let i = 13; i >= 0; i--){ const t = Date.now() - i*864e5; dias.push({t, d: diaSiExiste(t)}); }
+  if(!dias.some(e => e.d)){ vacio(x, W, H, 'Tu progreso aparecerá aquí conforme uses el chaleco'); return; }
+  const L = 30, R = 36, T = 16, B = 24, bw = (W-L-R)/dias.length;
+  const emax = Math.max(5, ...dias.map(e => e.d ? e.d.encorvadas : 0));
+  const py = v => T + (H-T-B) * (1 - v/emax), pp = v => T + (H-T-B) * (1 - v/100);
+  x.strokeStyle = col('--line'); x.fillStyle = col('--mut'); x.lineWidth = 1;
+  [0, .5, 1].forEach(f => { const y = T + (H-T-B)*(1-f); x.beginPath(); x.moveTo(L, y); x.lineTo(W-R, y); x.stroke();
+    x.fillText(Math.round(emax*f), 4, y + 4); x.fillText(Math.round(100*f) + '%', W-R+4, y + 4); });
+  const pts = [];
+  dias.forEach((e,i) => {
+    const cx = L + i*bw + bw/2;
+    if(e.d){
+      const h = py(0) - py(e.d.encorvadas);
+      x.fillStyle = col('--bad'); x.globalAlpha = .85; x.fillRect(cx - bw*.3, py(0) - h, bw*.6, h); x.globalAlpha = 1;
+      const tot = e.d.buena + e.d.mala; if(tot > 30) pts.push([cx, pp(100*e.d.buena/tot)]);
+    }
+    if(W > 480 || i % 2 === 0){ x.fillStyle = col('--mut'); x.textAlign = 'center'; x.fillText(new Date(e.t).getDate(), cx, H-6); x.textAlign = 'start'; }
+  });
+  x.strokeStyle = col('--ok'); x.lineWidth = 3; x.beginPath();
+  pts.forEach((p,i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke();
+  x.fillStyle = col('--ok'); pts.forEach(p => { x.beginPath(); x.arc(p[0], p[1], 4, 0, 7); x.fill(); });
+}
+function dibujarHoras(){
+  const {x, W, H} = lienzo($('cHoras'));
+  const hoy = diaSiExiste(Date.now());
+  if(!hoy || !hoy.encorvadas){ vacio(x, W, H, 'Sin encorvadas hoy todavía'); return; }
+  const L = 22, B = 22, T = 14, bw = (W-L)/24, max = Math.max(3, ...hoy.horas);
+  x.fillStyle = col('--mut'); x.fillText(max, 2, T + 4); x.fillText('0', 2, H-B);
+  hoy.horas.forEach((n,h) => {
+    const alto = (H-T-B) * n/max;
+    x.fillStyle = col(n ? '--bad' : '--line'); x.fillRect(L + h*bw + bw*.15, H-B-Math.max(alto, 2), bw*.7, Math.max(alto, 2));
+    if(h % 3 === 0){ x.fillStyle = col('--mut'); x.fillText(h + 'h', L + h*bw, H-6); }
+  });
+}
+
+// ---------- Datos ----------
+function descargarCsv(){
+  const filas = ['tipo,fecha,hora,duracion_s,max_grados,encorvadas,avisos,seg_buena,seg_mala'];
+  Object.entries(datos.dias).forEach(([k,d]) => filas.push(['dia', k, '', '', '', d.encorvadas, d.avisos, Math.round(d.buena), Math.round(d.mala)].join(',')));
+  datos.episodios.forEach(e => filas.push(['encorvada', claveDia(e.t), hhmm(e.t), e.dur, e.max, '', '', '', ''].join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([filas.join('\n')], {type:'text/csv'}));
+  a.download = 'historial_postura.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+let confirmarBorrado = false;
+function borrar(){
+  if(!confirmarBorrado){ confirmarBorrado = true; $('btnBorrar').textContent = 'Toca otra vez para confirmar'; setTimeout(() => { confirmarBorrado = false; $('btnBorrar').textContent = 'Borrar historial'; }, 4000); return; }
+  datos = {dias:{}, episodios:[]}; try { localStorage.removeItem('posturaDatos2'); } catch(e){}
+  confirmarBorrado = false; $('btnBorrar').textContent = 'Borrar historial';
+  redibujar(); pintarHoy();
+}
+function redibujar(){ dibujarVivo(); dibujarProgreso(); dibujarHoras(); pintarEpisodios(); }
+
+// ---------- Eventos ----------
+$('btnConectar').addEventListener('click', conectar);
+$('btnDemo').addEventListener('click', iniciarDemo);
+$('btnInicio').addEventListener('click', iniciarCalibracion);
+$('btnEntendido').addEventListener('click', cerrarAlerta);
+$('btnCsv').addEventListener('click', descargarCsv);
+$('btnBorrar').addEventListener('click', borrar);
+$('chkPantalla').addEventListener('change', e => { if(e.target.checked) pedirPantalla(); else if(wakeLock){ wakeLock.release(); wakeLock = null; } });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && $('chkPantalla').checked) pedirPantalla(); });
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { swReg = r; pintarEstadoNotif(); }).catch(() => {});
+}
+pintarEstadoNotif(); pintarHoy(); redibujar();
+const ro = new ResizeObserver(redibujar); ro.observe(document.body);
+}
+</script>
+</body>
+</html>
